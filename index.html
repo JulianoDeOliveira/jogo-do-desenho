@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jogo do Desenho</title>
+  <meta name="claude:search" content="Sorteador de palavras com cronômetro e placar para jogos de desenhar e adivinhar numa lousa de verdade. Um botão grande sorteia três palavras, que aparecem enormes na tela com 1 minuto e 30 segundos no relógio e bipes nos 10 segundos finais. O placar de dois times fica no topo, com botões de mais e menos. Parecido com jogos de imagem e ação e Pictionary.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Cabin:wght@500;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Placar: data-team é o time (0 ou 1) e data-change é quanto somar -->
+  <header id="score" aria-label="Placar">
+    <div class="team" id="team-a">
+      <input id="name-a" maxlength="16" autocomplete="off" aria-label="Nome do primeiro time" value="Time A">
+      <div class="points">
+        <button data-team="0" data-change="-1" aria-label="Tirar ponto do primeiro time">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+        </button>
+        <output id="points-a">0</output>
+        <button data-team="0" data-change="1" aria-label="Dar ponto ao primeiro time">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="versus" aria-hidden="true">x</div>
+
+    <div class="team" id="team-b">
+      <input id="name-b" maxlength="16" autocomplete="off" aria-label="Nome do segundo time" value="Time B">
+      <div class="points">
+        <button data-team="1" data-change="-1" aria-label="Tirar ponto do segundo time">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+        </button>
+        <output id="points-b">0</output>
+        <button data-team="1" data-change="1" aria-label="Dar ponto ao segundo time">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <!-- Tela inicial -->
+    <section id="idle">
+      <h1>Jogo do Desenho</h1>
+      <button class="main-button" id="start">Começar</button>
+      <p>Três palavras para desenhar na lousa em 1 minuto e 30 segundos.</p>
+      <div id="options">
+        <button id="sound">Som ligado</button>
+        <button id="reset">Zerar placar</button>
+      </div>
+    </section>
+
+    <!-- Tela da rodada: aparece ao clicar em Começar -->
+    <section id="round" hidden>
+      <div id="time" role="timer">1:30</div>
+      <ul id="words"></ul>
+      <button class="main-button" id="next">Parar o tempo</button>
+    </section>
+  </main>
+
+  <script type="module">
+    /* ---------- Configurações ---------- */
+    const DURATION = 90;         // segundos por rodada
+    const ALERT_AT = 10;         // os bipes começam quando faltam estes segundos
+    const WORDS_PER_ROUND = 3;   // o CSS (#words) também conta com 3 linhas
+
+    // O nome da categoria aparece no cartão, e cada rodada sorteia categorias diferentes.
+    // Para incluir palavras, separe por vírgula, sem espaço depois dela.
+    const WORDS = {
+      Objetos: "Cadeira,Copo,Livro,Relógio,Guarda-chuva,Tesoura,Chave,Óculos,Lâmpada,Cama,Vela,Escada,Mochila,Ventilador,Microfone,Vassoura,Martelo,Câmera,Violão,Geladeira,Travesseiro,Binóculo,Pente,Balde,Liquidificador,Saca-rolhas,Extintor,Ampulheta,Grampeador,Bússola,Aspirador de pó,Cadeado,Microscópio,Máquina de costura,Torneira,Varal",
+      Frutas: "Maçã,Banana,Uva,Melancia,Abacaxi,Morango,Laranja,Pera,Cereja,Limão,Coco,Mamão,Abacate,Kiwi,Manga,Melão,Caju,Maracujá,Pêssego,Goiaba,Jabuticaba,Romã,Carambola,Pitaya,Açaí,Figo,Jaca,Lichia,Tamarindo,Framboesa",
+      Esportes: "Futebol,Basquete,Natação,Vôlei,Boxe,Tênis,Surfe,Corrida,Skate,Ciclismo,Golfe,Judô,Boliche,Ginástica,Handebol,Tênis de mesa,Esqui,Hipismo,Xadrez,Arco e flecha,Esgrima,Salto com vara,Polo aquático,Curling,Rúgbi,Triatlo,Nado sincronizado,Lançamento de dardo,Escalada,Remo",
+      Comidas: "Pizza,Hambúrguer,Sorvete,Ovo frito,Bolo,Pão,Pipoca,Queijo,Cachorro-quente,Batata frita,Macarrão,Sushi,Coxinha,Churrasco,Panqueca,Taco,Brigadeiro,Sopa,Salada,Rosquinha,Feijoada,Lasanha,Pão de queijo,Acarajé,Strogonoff,Pastel,Tapioca,Moqueca,Pamonha,Fondue",
+      Logos: "Apple,McDonald's,Nike,Instagram,YouTube,WhatsApp,Facebook,Mercedes-Benz,Olimpíadas,Adidas,Spotify,Audi,Twitter,Pepsi,Playstation,Windows,TikTok,Puma,Volkswagen,Starbucks,Ferrari,Lacoste,Android,Toyota,Shell,Rede Globo,Chevrolet,Google Chrome,Mitsubishi",
+      Animais: "Gato,Cachorro,Peixe,Cobra,Borboleta,Elefante,Girafa,Coelho,Tartaruga,Aranha,Polvo,Pinguim,Jacaré,Coruja,Tubarão,Canguru,Caranguejo,Morcego,Camelo,Abelha,Ornitorrinco,Tamanduá,Capivara,Camaleão,Cavalo-marinho,Bicho-preguiça,Tatu,Escorpião,Avestruz,Lagosta",
+      Lugares: "Praia,Casa,Escola,Igreja,Castelo,Montanha,Ilha,Fazenda,Floresta,Piscina,Hospital,Circo,Cinema,Deserto,Aeroporto,Torre Eiffel,Farol,Vulcão,Supermercado,Zoológico,Cristo Redentor,Caverna,Biblioteca,Muralha da China,Museu,Posto de gasolina,Estação espacial,Labirinto,Pirâmides do Egito,Academia",
+      Profissões: "Médico,Bombeiro,Professor,Palhaço,Pintor,Cozinheiro,Policial,Astronauta,Cantor,Dentista,Pescador,Carteiro,Fotógrafo,Garçom,Mágico,Cabeleireiro,Pedreiro,Piloto,Juiz,Bailarina,Arqueólogo,Encanador,Eletricista,Veterinário,Detetive,Apicultor,Arquiteto,Costureira,Salva-vidas,Jornalista",
+      Transportes: "Carro,Avião,Barco,Bicicleta,Ônibus,Trem,Moto,Foguete,Caminhão,Balão,Helicóptero,Submarino,Trator,Ambulância,Patinete,Canoa,Táxi,Paraquedas,Navio,Carroça,Teleférico,Empilhadeira,Asa-delta,Jet ski,Dirigível,Guindaste,Caravela,Trenó,Escavadeira,Monociclo",
+      Ações: "Dormir,Comer,Correr,Chorar,Dançar,Ler,Pular,Cantar,Beber,Dirigir,Pescar,Escovar os dentes,Tomar banho,Cozinhar,Acampar,Regar plantas,Soltar pipa,Tirar foto,Abraçar,Varrer,Espirrar,Sonhar,Roncar,Escorregar,Hipnotizar,Fazer mudança,Pedir em casamento,Meditar,Ficar preso no trânsito,Perder o ônibus",
+      Filmes: "Titanic,Planeta dos Macacos,Shrek,Godzilla,Batman,King Kong,Homem-Aranha,Superman,Homem de Ferro,Hulk,Star Wars,Harry Potter,Jurassic Park,O Rei Leão,Procurando Nemo,Frozen,E.T.,Piratas do Caribe,Toy Story,Os Caça-Fantasmas,Pinóquio,A Bela e a Fera,A Pequena Sereia,Branca de Neve,Cinderela,Aladdin,Peter Pan,Ratatouille,Up: Altas Aventuras,Esqueceram de Mim,Kung Fu Panda,Minions,Barbie,Avatar,Indiana Jones,Edward Mãos de Tesoura,Karatê Kid,Velozes e Furiosos",
+      "Times brasileiros": "Flamengo,Corinthians,Palmeiras,São Paulo,Santos,Vasco,Fluminense,Botafogo,Grêmio,Internacional,Cruzeiro,Atlético Mineiro,Bahia,Fortaleza",
+      "Times internacionais": "Real Madrid,Barcelona,Atlético de Madrid,Manchester United,Manchester City,Liverpool,Chelsea,Arsenal,Bayern de Munique,Borussia Dortmund,Juventus,Milan,Inter de Milão,PSG,Benfica,Boca Juniors,River Plate",
+      Espaço: "Sol,Lua,Mercúrio,Terra,Marte,Júpiter,Saturno,Cometa,Estrela cadente,Eclipse,Galáxia,Buraco negro,Sistema solar,Satélite,Telescópio,Disco voador,Alienígena",
+      Personagens: "Mickey,Pato Donald,Pateta,Bob Esponja,Patrick Estrela,Mônica,Cebolinha,Cascão,Magali,Pikachu,Super Mario,Sonic,Pac-Man,Chaves,Chapolin,Homer Simpson,Bart Simpson,Scooby-Doo,Pernalonga,Piu-Piu,Tom e Jerry,Garfield,Snoopy,Hello Kitty,Popeye,Pantera Cor-de-Rosa,Ursinho Pooh,Goku,Smurfs,Galinha Pintadinha,Minnie,Margarida,Tio Patinhas,Zé Carioca,Lula Molusco,Seu Sirigueijo,Chico Bento,Bidu,Luigi,Princesa Peach,Yoshi,Donkey Kong,Seu Madruga,Quico,Chiquinha,Marge Simpson,Salsicha,Patolino,Papa-Léguas,Frajola,Pica-Pau,Zé Colmeia,Fred Flintstone,Peppa Pig,Naruto,Stitch,Olaf,Buzz Lightyear,Tartarugas Ninja,He-Man,Mulher-Maravilha,Capitão América,Thor,Coringa,Robin Hood,Chapeuzinho Vermelho,Papai Noel,Emília,Zorro,Tarzan",
+      "Folclore e terror": "Saci,Curupira,Mula sem cabeça,Boto-cor-de-rosa,Iara,Boitatá,Bicho-papão,Vampiro,Múmia,Fantasma,Bruxa,Lobisomem,Zumbi,Frankenstein,Caveira,Dragão,Sereia,Unicórnio,Casa mal-assombrada,Cemitério",
+      "Festas e datas": "Natal,Carnaval,Festa junina,Páscoa,Halloween,Casamento,Aniversário,Ano-Novo,Dia das Mães,Dia dos Pais,Dia dos Namorados,Dia das Crianças,Formatura,Chá de bebê,Festa do pijama,Amigo secreto",
+      "Corpo humano": "Nariz,Orelha,Olho,Boca,Língua,Dente,Mão,Pé,Joelho,Cotovelo,Coração,Cérebro,Esqueleto,Bigode,Barba,Umbigo,Sobrancelha,Barriga,Pulmão,Costela,Unha,Careca",
+      Países: "Brasil,Argentina,Estados Unidos,Canadá,México,Japão,China,Índia,Itália,França,Inglaterra,Espanha,Portugal,Alemanha,Holanda,Suíça,Grécia,Egito,Austrália,Jamaica,Rússia,África do Sul,Chile,Peru,Colômbia,Uruguai,Paraguai,Bolívia,Venezuela,Cuba,Panamá,Coreia do Sul,Tailândia,Vietnã,Turquia,Israel,Arábia Saudita,Marrocos,Quênia,Nigéria,Angola,Madagascar,Suécia,Noruega,Finlândia,Dinamarca,Islândia,Bélgica,Áustria,Irlanda,Escócia,Polônia,Ucrânia,Croácia,Nova Zelândia"
+    };
+
+    // Transforma as listas acima em [{ word: "Cadeira", category: "Objetos" }, ...]
+    const ALL_WORDS = [];
+    for (const category in WORDS) {
+      for (const word of WORDS[category].split(",")) {
+        ALL_WORDS.push({ word, category });
+      }
+    }
+
+    /* ---------- Atalhos ---------- */
+    const byId = id => document.getElementById(id);
+    const randomItem = list => list[Math.floor(Math.random() * list.length)];
+
+    const idleScreen = byId("idle");
+    const roundScreen = byId("round");
+    const timeDisplay = byId("time");
+    const wordList = byId("words");
+    const nextButton = byId("next");
+    const soundButton = byId("sound");
+    const resetButton = byId("reset");
+    const nameInputs = [byId("name-a"), byId("name-b")];
+    const pointOutputs = [byId("points-a"), byId("points-b")];
+
+    /* ---------- Dados salvos no navegador ---------- */
+    const STORAGE_KEY = "tres-rabiscos-2";
+    const state = {
+      names: ["Time A", "Time B"],
+      pts: [0, 0],
+      sound: true,
+      used: []   // palavras que já saíram
+    };
+
+    try {
+      Object.assign(state, JSON.parse(localStorage.getItem(STORAGE_KEY)));
+    } catch { /* sem dados salvos ou armazenamento bloqueado: usa os valores acima */ }
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch { /* armazenamento bloqueado: o jogo funciona, só não salva */ }
+    }
+
+    /* ---------- Sorteio ---------- */
+    // Nenhuma palavra se repete até todas terem saído
+    function drawWords() {
+      const drawn = [];
+
+      while (drawn.length < WORDS_PER_ROUND) {
+        let available = ALL_WORDS.filter(item => !state.used.includes(item.word));
+
+        // Acabaram as palavras: recomeça, mantendo de fora só as desta rodada
+        if (available.length === 0) {
+          state.used = drawn.map(item => item.word);
+          available = ALL_WORDS.filter(item => !state.used.includes(item.word));
+        }
+
+        // Dá preferência a categorias que ainda não saíram nesta rodada
+        const categories = [...new Set(available.map(item => item.category))];
+        const newCategories = categories.filter(
+          category => !drawn.some(item => item.category === category)
+        );
+        const category = randomItem(newCategories.length > 0 ? newCategories : categories);
+
+        const chosen = randomItem(available.filter(item => item.category === category));
+        drawn.push(chosen);
+        state.used.push(chosen.word);
+      }
+
+      save();
+      return drawn;
+    }
+
+    // Cria o <li> com a categoria e a palavra, e informa ao CSS quantas letras ela tem
+    function createWordCard({ word, category }) {
+      const card = document.createElement("li");
+      const label = document.createElement("span");
+      const text = document.createElement("span");
+      const longestPart = Math.max(...word.split(" ").map(part => part.length));
+
+      label.className = "category";
+      label.textContent = category;
+
+      text.className = "word";
+      text.textContent = word;
+      text.style.setProperty("--letters", Math.max(word.length, 5));
+      text.style.setProperty("--line-letters", Math.max(longestPart, Math.ceil(word.length / 2) + 3));
+      text.classList.toggle("two-lines", word.length > 12 && word.includes(" "));
+
+      card.append(label, text);
+      return card;
+    }
+
+    /* ---------- Som ---------- */
+    let audio;
+
+    // Os navegadores só liberam som depois de um toque do usuário
+    function unlockAudio() {
+      try {
+        if (navigator.audioSession) {
+          navigator.audioSession.type = "playback"; // iPhone: toca mesmo no modo silencioso
+        }
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state !== "running") audio.resume();
+      } catch { /* navegador sem suporte: joga sem som */ }
+    }
+
+    // frequency: quanto maior, mais agudo | duration: em segundos
+    function beep(frequency, duration) {
+      if (!state.sound || !audio) return;
+
+      const start = audio.currentTime;
+      const end = start + duration;
+      const oscillator = audio.createOscillator();
+      const volume = audio.createGain();
+
+      oscillator.type = "square";
+      oscillator.frequency.value = frequency;
+      volume.gain.setValueAtTime(0.3, start);
+      volume.gain.setValueAtTime(0.3, start + duration * 0.7);
+      volume.gain.linearRampToValueAtTime(0, end); // abaixa no fim para não estalar
+
+      oscillator.connect(volume).connect(audio.destination);
+      oscillator.start(start);
+      oscillator.stop(end);
+    }
+
+    /* ---------- Rodada ---------- */
+    let running = false;
+    let deadline = 0;    // horário em que o tempo acaba
+    let timer = 0;
+    let lastSecond = 0;
+    let stoppedAt = 0;
+
+    function showTime(seconds) {
+      const minutes = Math.floor(seconds / 60);
+      const rest = String(seconds % 60).padStart(2, "0");
+      timeDisplay.textContent = `${minutes}:${rest}`;
+      timeDisplay.classList.toggle("low", running && seconds <= ALERT_AT);
+    }
+
+    function startRound() {
+      unlockAudio();
+      wordList.replaceChildren(...drawWords().map(createWordCard));
+
+      running = true;
+      lastSecond = DURATION;
+      deadline = Date.now() + DURATION * 1000;
+
+      idleScreen.hidden = true;
+      roundScreen.hidden = false;
+      roundScreen.classList.remove("done");
+      nextButton.textContent = "Parar o tempo";
+      showTime(DURATION);
+
+      clearInterval(timer);
+      timer = setInterval(tick, 50);
+      keepScreenOn();
+    }
+
+    // Roda várias vezes por segundo, mas só age quando o segundo muda.
+    // Comparar com o relógio (deadline) evita atrasos acumulados.
+    function tick() {
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      if (seconds === lastSecond) return;
+
+      lastSecond = seconds;
+      showTime(seconds);
+
+      if (seconds === 0) {
+        stopRound();
+        beep(440, 0.9);
+      } else if (seconds <= 3) {
+        beep(1175, 0.16);
+      } else if (seconds <= ALERT_AT) {
+        beep(880, 0.16);
+      }
+    }
+
+    function stopRound() {
+      running = false;
+      stoppedAt = Date.now();
+      clearInterval(timer);
+      screenLock?.release();
+
+      timeDisplay.classList.remove("low");
+      roundScreen.classList.add("done");
+      nextButton.textContent = "Próxima rodada";
+    }
+
+    function showIdle() {
+      roundScreen.hidden = true;
+      idleScreen.hidden = false;
+    }
+
+    byId("start").addEventListener("click", startRound);
+
+    nextButton.addEventListener("click", () => {
+      if (running) {
+        stopRound();
+      } else if (Date.now() - stoppedAt > 600) { // ignora toque duplo ao parar
+        showIdle();
+      }
+    });
+
+    /* ---------- Tela acesa durante a rodada ---------- */
+    let screenLock = null;
+
+    async function keepScreenOn() {
+      if (!running || screenLock) return;
+      try {
+        screenLock = await navigator.wakeLock.request("screen");
+        screenLock.addEventListener("release", () => { screenLock = null; });
+        if (!running) screenLock.release(); // a rodada acabou enquanto esperava
+      } catch { /* navegador sem suporte: a tela segue a configuração do aparelho */ }
+    }
+
+    // O navegador solta a trava ao trocar de aba; pede de novo na volta
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) keepScreenOn();
+    });
+
+    /* ---------- Placar ---------- */
+    function render() {
+      pointOutputs.forEach((output, team) => { output.textContent = state.pts[team]; });
+      soundButton.textContent = state.sound ? "Som ligado" : "Som desligado";
+    }
+
+    // Um único evento cuida dos quatro botões de + e -
+    byId("score").addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+
+      const team = Number(button.dataset.team);
+      const change = Number(button.dataset.change);
+      state.pts[team] = Math.max(0, state.pts[team] + change);
+      save();
+      render();
+    });
+
+    nameInputs.forEach((input, team) => {
+      input.value = state.names[team];
+
+      input.addEventListener("input", () => {
+        state.names[team] = input.value;
+        save();
+      });
+
+      // Nome vazio volta ao padrão (o value escrito no HTML)
+      input.addEventListener("blur", () => {
+        if (input.value.trim()) return;
+        input.value = input.defaultValue;
+        state.names[team] = input.value;
+        save();
+      });
+
+      input.addEventListener("keydown", event => {
+        if (event.key === "Enter") input.blur();
+      });
+    });
+
+    /* ---------- Opções ---------- */
+    soundButton.addEventListener("click", () => {
+      state.sound = !state.sound;
+      save();
+      render();
+      if (state.sound) {
+        unlockAudio();
+        beep(880, 0.12);
+      }
+    });
+
+    // Zerar pede um segundo toque em até 3 segundos
+    let confirming = false;
+    let confirmTimer = 0;
+
+    function cancelConfirm() {
+      confirming = false;
+      resetButton.textContent = "Zerar placar";
+    }
+
+    resetButton.addEventListener("click", () => {
+      clearTimeout(confirmTimer);
+
+      if (confirming) {
+        state.pts = [0, 0];
+        save();
+        render();
+        cancelConfirm();
+      } else {
+        confirming = true;
+        resetButton.textContent = "Toque de novo para zerar";
+        confirmTimer = setTimeout(cancelConfirm, 3000);
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
