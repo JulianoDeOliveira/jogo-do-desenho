@@ -1,0 +1,399 @@
+/* ==========================================================
+   Cores (mude aqui para trocar o tema)
+   ========================================================== */
+:root {
+  --wall: #f6bb33;      /* fundo da página */
+  --ink: #2a170c;       /* textos e bordas */
+  --paper: #fffaf0;     /* cartões das palavras */
+  --blue: #1765d8;      /* time A */
+  --red: #c92a22;       /* time B e botões principais */
+  --red-dark: #84150f;  /* "sombra" dos botões principais */
+}
+
+/* ==========================================================
+   Base
+   ========================================================== */
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+/* Garante que o atributo hidden funcione mesmo em elementos com display: grid */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr); /* placar + resto da tela */
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  background: var(--wall);
+  color: var(--ink);
+  color-scheme: light;
+  font: 700 16px/1.3 Cabin, "Trebuchet MS", sans-serif;
+}
+
+h1 {
+  margin: 0;
+  font: 700 clamp(34px, 8vmin, 68px)/1.05 "Cabin Sketch", Cabin, sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--ink);
+}
+
+svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Botão principal (Começar / Próxima rodada) */
+.main-button {
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 7px 0 var(--red-dark);
+}
+
+.main-button:active {
+  transform: translateY(5px);
+  box-shadow: 0 2px 0 var(--red-dark);
+}
+
+/* ==========================================================
+   Placar
+   ========================================================== */
+#score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  background: var(--ink);
+  color: #fff;
+}
+
+.team {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 8px max(8px, 1vw) 10px;
+}
+
+#team-a {
+  background: var(--blue);
+}
+
+#team-b {
+  background: var(--red);
+}
+
+.team input {
+  width: 100%;
+  max-width: 340px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px dashed #ffffff80;
+  border-radius: 0;
+  background: none;
+  text-align: center;
+  font-size: clamp(18px, 3vw, 28px);
+}
+
+.points {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 2vw, 24px);
+}
+
+.points output {
+  min-width: 1.25em;
+  text-align: center;
+  font-size: clamp(44px, 9vmin, 84px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums; /* todos os números com a mesma largura */
+}
+
+.points button {
+  width: 44px;
+  background: #fff;
+  color: var(--ink);
+}
+
+#versus {
+  display: grid;
+  place-items: center;
+  padding: 0 clamp(8px, 2vw, 28px);
+  font-size: clamp(24px, 5vw, 48px);
+}
+
+/* ==========================================================
+   Área principal
+   ========================================================== */
+#stage {
+  display: grid;
+  gap: 12px;
+  padding: 12px max(12px, 2vw) 16px;
+}
+
+/* ---------- Tela inicial ---------- */
+#idle {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 22px;
+  text-align: center;
+}
+
+#idle p {
+  max-width: 36ch;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+#start {
+  padding: .55em 1em;
+  border-radius: .35em;
+  font-size: clamp(40px, 12vmin, 104px);
+  line-height: 1;
+}
+
+#options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+}
+
+#options button {
+  padding: 0 8px;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Tela da rodada ---------- */
+#round {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto; /* relógio, palavras, botão */
+  gap: 12px;
+  height: 100%;
+}
+
+#time {
+  justify-self: center;
+  padding: .04em .3em;
+  border-radius: .2em;
+  text-align: center;
+  font-size: clamp(56px, 13vmin, 120px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Segundos finais */
+#time.low {
+  background: var(--red);
+  color: #fff;
+}
+
+#words {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#words li {
+  container-type: size; /* permite usar cqw/cqh: medidas relativas ao cartão */
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr); /* categoria em cima, palavra no resto */
+  place-items: center;
+  overflow: hidden;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+}
+
+#words .category {
+  padding-top: 4cqh;
+  color: var(--red);
+  font-size: clamp(12px, 13cqh, 24px);
+  line-height: 1.1;
+}
+
+/* --letters e --line-letters são preenchidas pelo JS com o tamanho de cada
+   palavra. O cálculo do tamanho da fonte fica todo aqui. */
+#words .word {
+  text-align: center;
+  white-space: nowrap;
+  font-size: min(60cqh,calc(150cqw / var(--letters)), 150px);
+  line-height: 1.08;
+}
+
+#next {
+  padding: 12px;
+  font-size: clamp(20px, 4vmin, 32px);
+}
+
+/* Com o tempo correndo, o botão "Parar o tempo" fica discreto */
+#round:not(.done) #next {
+  padding: 8px;
+  border: 3px solid var(--ink);
+  background: none;
+  color: inherit;
+  box-shadow: none;
+  font-size: 18px;
+}
+
+/* ==========================================================
+   Adaptações por tamanho de tela
+   ========================================================== */
+
+/* Telas grandes: botões de ponto maiores */
+@media (min-width: 700px) and (min-height: 501px) {
+  .points button {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+/* Em pé: expressões longas podem ocupar duas linhas */
+@media (orientation: portrait) {
+  #words .two-lines {
+    white-space: normal;
+    text-wrap: balance;
+    font-size: min(34cqh,calc(150cqw / var(--line-letters)), 110px);
+  }
+}
+
+/* Celular deitado: relógio e botão vão para a direita das palavras */
+@media (max-height: 500px) and (orientation: landscape) {
+  .team {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding-block: 4px;
+  }
+
+  #team-b {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  #team-b .points {
+    order: -1;
+  }
+
+  .points output {
+    font-size: 36px;
+  }
+
+  #stage {
+    padding-block: 8px;
+  }
+
+  #idle {
+    gap: 12px;
+  }
+
+  h1 {
+    display: none;
+  }
+
+  #round {
+    grid-template:
+      "words time" minmax(0, 1fr)
+      "words next" auto
+      / minmax(0, 1fr) 150px;
+    gap: 8px;
+  }
+
+  #words {
+    grid-area: words;
+    gap: 6px;
+  }
+
+  #time {
+    grid-area: time;
+    align-self: center;
+    font-size: 54px;
+  }
+
+  #next,
+  #round:not(.done) #next {
+    grid-area: next;
+    font-size: 17px;
+  }
+}
+
+/* Telas muito estreitas */
+@media (max-width: 350px) {
+  .team {
+    padding-inline: 4px;
+  }
+
+  .points {
+    gap: 2px;
+  }
+
+  .points output {
+    font-size: 32px;
+  }
+
+  #versus {
+    padding: 0 4px;
+    font-size: 20px;
+  }
+}
+
+/* ==========================================================
+   Animação (só para quem não pediu menos movimento no sistema)
+   ========================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  #time.low {
+    animation: pulse 1s infinite;
+  }
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(1.1);
+  }
+
+  40% {
+    transform: none;
+  }
+}

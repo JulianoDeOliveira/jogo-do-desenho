@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Fundo -->
+  <rect width="64" height="64" rx="14" fill="#f6bb33"/>
+  <!-- Rabisco -->
+  <path d="M10 53q7-9 13-2t13 0 16-1" fill="none" stroke="#1765d8" stroke-width="5" stroke-linecap="round"/>
+  <!-- Lápis: corpo, madeira, ponta e borracha -->
+  <g transform="rotate(45 34 26)" stroke="#2a170c" stroke-width="3" stroke-linejoin="round">
+    <path d="M27 8h14v28H27z" fill="#c92a22"/>
+    <path d="M27 36h14l-7 14z" fill="#fffaf0"/>
+    <path d="M31.5 45h5L34 50z" fill="#2a170c"/>
+    <path d="M27 1h14v8H27z" fill="#fffaf0"/>
+  </g>
+</svg>
